@@ -240,12 +240,30 @@ function initializeLayerPanel() {
   );
   const overlayCheckboxes = document.querySelectorAll('input[name="overlay"]');
 
+  /*
+    **폰에서는 접은 채로 연다**(2026-12-03). 폰에서 이 패널은 화면을 꽉 채우는 창이라
+    (`css/layouts/mobile.css`) 펼친 채로 열면 지도가 아예 보이지 않는다 — 지도를 보러 온
+    화면에서 지도가 안 보이면 길을 잃는다. 손잡이를 누르면 펼쳐진다.
+    기준 760px 은 sj-lab 프론트 전체가 쓰는 값이다(허브·부동산·API 센터의 `useIsPhone`).
+  */
+  if (window.matchMedia && window.matchMedia("(max-width: 760px)").matches) {
+    layerPanel.classList.add("collapsed");
+  }
+
   // 패널 토글 기능
   panelToggle.addEventListener("click", function () {
     layerPanel.classList.toggle("collapsed");
     setTimeout(() => {
       if (window.mapInstance) {
         window.mapInstance.updateSize();
+      }
+      /*
+        패널을 접거나 펼치면 **범례가 설 수 있는 자리**가 달라진다. 옮겨 둔 범례가 왼쪽에
+        있으면 패널을 펼칠 때 그 뒤로 숨어 보이지 않았다(2026-12-03 사용자 지적).
+        애니메이션이 끝난 뒤에 다시 맞춘다 — 끝나기 전에 재면 패널 폭이 중간값이다.
+      */
+      if (typeof window.repositionMapLegend === "function") {
+        window.repositionMapLegend();
       }
     }, 320);
   });

@@ -32,7 +32,19 @@ const watchedLayers = new WeakSet();
 /** 펼침 상태 기억 (localStorage 를 못 써도 기본값 펼침으로 동작) */
 function readLegendOpenPreference() {
   try {
-    return window.localStorage.getItem(LEGEND_OPEN_STORAGE_KEY) !== "off";
+    const saved = window.localStorage.getItem(LEGEND_OPEN_STORAGE_KEY);
+    if (saved === "off") return false;
+    if (saved === "on") return true;
+    /*
+      **처음에는 접혀 있다**(2026-12-03 사용자 지적: "처음부터 열려 있다").
+
+      펼치면 큰 화면에서도 세로로 380px 을 먹어 오른쪽 컨트롤 줄 옆을 길게 가린다. 범례는
+      "이 색이 무슨 뜻인가" 가 궁금할 때 잠깐 펴 보는 것이지 늘 떠 있을 것이 아니다.
+
+      한 번 펼치면 그 선택을 기억하므로(`saved === "on"`) 이 기본값은 **아직 한 번도
+      건드리지 않은 사람**에게만 적용된다.
+    */
+    return false;
   } catch (e) {
     return true;
   }
@@ -214,13 +226,38 @@ function clampLegendPosition(position) {
   const legendRect = legend.getBoundingClientRect();
   const visibleBottom = Math.min(containerRect.height, window.innerHeight - containerRect.top);
 
-  const maxLeft = Math.max(LEGEND_EDGE_MARGIN, containerRect.width - legendRect.width - LEGEND_EDGE_MARGIN);
+  /*
+    **왼쪽 패널을 피한다**(2026-12-03 사용자 지적: "범례가 서치바 때문에 가려진다").
+
+    옮긴 자리는 기억해 두는데, 왼쪽에 놓아 둔 상태에서 패널을 펼치면 **범례가 그 뒤로 숨어
+    보이지 않았다.** 화면 안에 있기만 하면 된다고 본 것이 문제였다 — 가려지면 없는 것과 같다.
+
+    단, 패널이 **화면 대부분을 덮을 때**(폰에서 전체 폭을 쓰는 창)는 밀어 둘 자리가 없으므로
+    피하지 않는다. 그때는 패널이 전면이고 범례가 가려지는 것이 자연스럽다.
+  */
+  const minLeft = legendMinLeft(containerRect);
+
+  const maxLeft = Math.max(minLeft, containerRect.width - legendRect.width - LEGEND_EDGE_MARGIN);
   const maxTop = Math.max(LEGEND_EDGE_MARGIN, visibleBottom - legendRect.height - LEGEND_EDGE_MARGIN);
 
   return {
-    left: Math.round(Math.min(Math.max(position.left, LEGEND_EDGE_MARGIN), maxLeft)),
+    left: Math.round(Math.min(Math.max(position.left, minLeft), maxLeft)),
     top: Math.round(Math.min(Math.max(position.top, LEGEND_EDGE_MARGIN), maxTop)),
   };
+}
+
+/** 왼쪽 패널이 펼쳐져 있으면 그 오른쪽부터가 범례가 설 수 있는 자리다. */
+function legendMinLeft(containerRect) {
+  const panel = document.getElementById("layerPanel");
+  if (!panel || panel.classList.contains("collapsed")) {
+    return LEGEND_EDGE_MARGIN;
+  }
+  const panelRect = panel.getBoundingClientRect();
+  // 패널이 화면 대부분을 덮으면(폰) 피할 자리가 없다
+  if (panelRect.width > containerRect.width * 0.8) {
+    return LEGEND_EDGE_MARGIN;
+  }
+  return Math.round(panelRect.right - containerRect.left + LEGEND_EDGE_MARGIN);
 }
 
 /** 옮긴 자리를 실제로 적용 (기본 자리의 left/bottom 대신 left/top 으로 붙인다) */
@@ -359,6 +396,11 @@ function initializeMapLegend() {
 
   positionLegendAboveViewportBottom();
   window.addEventListener("resize", positionLegendAboveViewportBottom);
+  /*
+    왼쪽 패널을 접거나 펼치면 범례가 설 수 있는 자리가 달라진다 — `ui.js` 의 패널 토글이
+    이 함수를 불러 다시 맞춘다(모듈 경계를 넘는 호출이라 이 저장소의 `window.*` 규칙을 따른다).
+  */
+  window.repositionMapLegend = positionLegendAboveViewportBottom;
 
   // 시설물 아이콘 설정(DB)이 늦게 오거나 핀 묶어 보기를 켜고 끄면 다시 그린다
   document.addEventListener("sjlab:facility-legend-changed", scheduleLegendRefresh);

@@ -16,9 +16,11 @@
   <link rel="stylesheet" href="css/components/header.css?v=20260923" />
   <link rel="stylesheet" href="css/components/layer-panel.css?v=20260929b" />
   <link rel="stylesheet" href="css/components/map-controls.css" />
-  <link rel="stylesheet" href="css/components/map-legend.css?v=20260928b" />
+  <link rel="stylesheet" href="css/components/map-legend.css?v=20261203c" />
   <link rel="stylesheet" href="css/components/info-pages.css?v=20260929b" />
   <link rel="stylesheet" href="css/components/intro-modal.css?v=20260929" />
+    <!-- 휴대폰 보정은 **맨 마지막**에 읽어야 한다(각 파일의 기존 @media 를 덮어쓴다) -->
+    <link rel="stylesheet" href="css/layouts/mobile.css?v=20261203g" />
   <style>
     /* CCTV 팝업 비디오 스타일 */
     .cctv-video-container {
@@ -1404,7 +1406,7 @@
   <script src="js/utils/openlayers/ol.js"></script>
   <script src="js/utils/hls/hls.js"></script>
   <!-- <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=b45c962cc0c0c492309ed19539227c9c"></script> -->
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=20261203c"></script>
   <script>
     window.KAKAO_APP_KEY = 'b45c962cc0c0c492309ed19539227c9c';
     var currentUsername = window.SjLabAuth.getUsername();
